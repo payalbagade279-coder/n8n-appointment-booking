@@ -1,0 +1,557 @@
+{
+  "name": "AI-Based Multilingual Hospital Appointment Booking System",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Hospital Appointment Booking",
+        "formDescription": "Please fill in your details to book an appointment",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Full Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Age",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Gender",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Male"
+                  },
+                  {
+                    "option": "Female"
+                  },
+                  {
+                    "option": "Other"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Mobile Number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Preferred Language",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "English"
+                  },
+                  {
+                    "option": "Hindi"
+                  },
+                  {
+                    "option": "Marathi"
+                  },
+                  {
+                    "option": "Gujarati"
+                  },
+                  {
+                    "option": "Tamil"
+                  },
+                  {
+                    "option": "Telugu"
+                  },
+                  {
+                    "option": "Bengali"
+                  },
+                  {
+                    "option": "Kannada"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Current Symptoms",
+              "fieldType": "textarea",
+              "defaultValue": "fever and headache",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Past Medical History",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Preferred Appointment Date",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Preferred Time Range",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Morning (9AM-12PM)"
+                  },
+                  {
+                    "option": "Afternoon (12PM-3PM)"
+                  },
+                  {
+                    "option": "Evening (3PM-6PM)"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Emergency Case",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes"
+                  },
+                  {
+                    "option": "No"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "dab89517-da01-406e-9a1a-27adcdc51cc9",
+      "name": "Patient Intake Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        -64,
+        0
+      ],
+      "webhookId": "bfad24d9-b095-49e4-aa79-074cb1eee6a1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "Patient ID",
+              "value": "={{ Date.now() }}\n",
+              "type": "number"
+            },
+            {
+              "id": "id-2",
+              "name": "Name",
+              "value": "={{ $json['Full Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "Age",
+              "value": "={{ $json.Age }}",
+              "type": "number"
+            },
+            {
+              "id": "id-4",
+              "name": "Gender",
+              "value": "={{ $json.Gender }}",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "Mobile",
+              "value": "={{ $json['Mobile Number'] }}",
+              "type": "string"
+            },
+            {
+              "id": "id-6",
+              "name": "Language",
+              "value": "={{ $json['Preferred Language'] }}",
+              "type": "string"
+            },
+            {
+              "id": "id-7",
+              "name": "Symptoms",
+              "value": "={{ $json['Current Symptoms'] }}",
+              "type": "string"
+            },
+            {
+              "id": "id-8",
+              "name": "Past History",
+              "value": "={{ $json['Past Medical History'] }}",
+              "type": "string"
+            },
+            {
+              "id": "id-9",
+              "name": "Preferred Date",
+              "value": "={{ $json['Preferred Appointment Date'] }}",
+              "type": "string"
+            },
+            {
+              "id": "id-10",
+              "name": "Preferred Time",
+              "value": "={{ $json['Preferred Time Range'] }}",
+              "type": "string"
+            },
+            {
+              "id": "id-11",
+              "name": "Emergency Flag",
+              "value": "={{ $json['Emergency Case'] }}",
+              "type": "string"
+            },
+            {
+              "id": "id-12",
+              "name": "Timestamp",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "id-13",
+              "name": "Appointment Status",
+              "value": "Pending",
+              "type": "string"
+            },
+            {
+              "id": "ede66495-014b-4429-900e-3c286db0b81d",
+              "name": "Email",
+              "value": "={{$json[\"Email\"]}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8bf5b32c-c981-48c4-b8e3-c65a20229f98",
+      "name": "Normalize Patient Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        144,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1Mv5gGgFO1Wfi1kFPmwxW629QQ1gFeFJl0f8dW4JSkFQ/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Mv5gGgFO1Wfi1kFPmwxW629QQ1gFeFJl0f8dW4JSkFQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Patient ID",
+              "displayName": "Patient ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Age",
+              "displayName": "Age",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Gender",
+              "displayName": "Gender",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Mobile",
+              "displayName": "Mobile",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Language",
+              "displayName": "Language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Symptoms",
+              "displayName": "Symptoms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Past History",
+              "displayName": "Past History",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Preferred Date",
+              "displayName": "Preferred Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Preferred Time",
+              "displayName": "Preferred Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Appointment Status",
+              "displayName": "Appointment Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Emergency Flag",
+              "displayName": "Emergency Flag",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "b5f68a73-dd43-4fe8-abf6-70e9781597c9",
+      "name": "Store Patient Record",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        400,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Qh2ZZ9jSsHjcSGmE",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://payalbagade20.app.n8n.cloud/webhook-test/4c28e807-66d4-4afe-bbc5-3a24e749b78c",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=Patient ID",
+              "value": "={{ $json['Patient ID'] }}"
+            },
+            {
+              "name": "=Name",
+              "value": "={{ $json.Name }}"
+            },
+            {
+              "name": "=Symptoms",
+              "value": "={{ $json.Symptoms }}"
+            },
+            {
+              "name": "=Past History",
+              "value": "={{ $json['Past History'] }}"
+            },
+            {
+              "name": "=Preferred Date",
+              "value": "={{ $json['Preferred Date'] }}"
+            },
+            {
+              "name": "=Preferred Time",
+              "value": "={{ $json['Preferred Time'] }}"
+            },
+            {
+              "name": "=Emergency Flag",
+              "value": "={{ $json['Emergency Flag'] }}"
+            },
+            {
+              "name": "=Appointment Status",
+              "value": "={{ $json['Appointment Status'] }}"
+            },
+            {
+              "name": "=Email",
+              "value": "={{ $json.Email }}"
+            },
+            {
+              "name": "=Language",
+              "value": "={{ $json.Language }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        688,
+        0
+      ],
+      "id": "0c61d81a-feb5-49dd-ac16-1d84fbe73db3",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "nBvN7SH4f6AzNZzL",
+          "mode": "list",
+          "cachedResultName": "My Sub-Workflow 2",
+          "cachedResultUrl": "/workflow/nBvN7SH4f6AzNZzL"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        768
+      ],
+      "id": "708974a0-bd81-41ba-b108-2eae32c0467a",
+      "name": "Execute Workflow"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Patient Intake Form": {
+      "main": [
+        [
+          {
+            "node": "Normalize Patient Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Patient Data": {
+      "main": [
+        [
+          {
+            "node": "Store Patient Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Patient Record": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c079b73d-89c3-4dc4-9087-294436ae4f4f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "db3925f7c89a079571bd9aff49be3e967d4ecf8a0afb536eca2c7f3076a85c9f"
+  },
+  "id": "EVVsjuelRChEY9Wn",
+  "tags": []
+}

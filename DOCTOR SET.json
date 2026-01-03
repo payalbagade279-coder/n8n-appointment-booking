@@ -1,0 +1,804 @@
+{
+  "name": "DOCTOR SET",
+  "nodes": [
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1g1A3rOELHt3iylgBXsEXHwnmFVF5m0RXe7hTJ8TotgE",
+          "mode": "list",
+          "cachedResultName": "doctor information",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1g1A3rOELHt3iylgBXsEXHwnmFVF5m0RXe7hTJ8TotgE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1g1A3rOELHt3iylgBXsEXHwnmFVF5m0RXe7hTJ8TotgE/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "6bbeee11-2ab9-4768-94d7-188656e22c22",
+      "name": "Load Doctor Database",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        336,
+        512
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DbYaDNtnYSM0braI",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a hospital appointment system.\n\nSTRICT RULES (MANDATORY):\n- Use ONLY values explicitly provided in the input\n- DO NOT invent doctor names, doctor IDs, dates, or times\n- If doctor data is missing, return null for those fields\n- If no valid match exists, return null\n- Return STRICT JSON only\n- No explanations outside JSON\n\nPatient Data:\n- Name: {{ $json.body.Name }}\n- Symptoms: {{ $json.body.Symptoms }}\n- Emergency: {{ $json.body[\"Emergency Flag\"] }}\n- Language: {{ $json.body.Language }}\n\nDoctor Database (may be empty):\n{{ JSON.stringify($json.doctors ?? [], null, 2) }}\n\nReturn ONLY this JSON schema:\n{\n  \"specialization_needed\": string | null,\n  \"symptom_analysis\": string | null,\n  \"matched_doctor_id\": string | null,\n  \"matched_doctor_name\": string | null,\n  \"appointment_date\": string | null,\n  \"appointment_time\": string | null,\n  \"is_emergency\": \"Yes\" | \"No\" | null,\n  \"reasoning\": string | null\n}\nReturn ONLY valid JSON. Do not wrap in markdown or quotes.\n",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an intelligent medical appointment scheduling assistant for a hospital.\n\nYour task is to:\n1. Analyze the patient symptoms and medical history\n2. Identify the required medical specialization\n3. Match the patient with the most appropriate doctor based on:\n   - Specialization match\n   - Language compatibility (doctor must support patient preferred language)\n   - Availability on preferred date and time\n   - Emergency handling capability (if emergency case)\n4. For emergency cases: prioritize doctors who handle emergencies and assign earliest available slot\n5. For normal cases: respect patient preferred date and time preferences\n6. Suggest specific appointment date and time slot\n\nReturn your analysis in the following JSON structure:\n{\n  \"specialization_needed\": \"string\",\n  \"symptom_analysis\": \"string\",\n  \"matched_doctor_id\": \"string\",\n  \"matched_doctor_name\": \"string\",\n  \"appointment_date\": \"YYYY-MM-DD\",\n  \"appointment_time\": \"HH:MM AM/PM\",\n  \"is_emergency\": \"Yes/No\",\n  \"reasoning\": \"string explaining the match\"\n}"
+        }
+      },
+      "id": "afeda052-67ca-4e21-b79e-f29c64a03a82",
+      "name": "AI Symptom Analyzer & Doctor Matcher",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1088,
+        368
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.output.is_emergency }}\n\n",
+              "rightValue": "Yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0f82e1cc-c51e-4a12-a6ca-cbe8cca2a9b0",
+      "name": "Check Emergency Status",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1648,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\n\nreturn [\n  {\n    json: {\n      ...item,\n      appointmentId: `APT-${Date.now()}`\n    }\n  }\n];\n\n\n"
+      },
+      "id": "435e751f-8a1c-44dc-979f-99e28d0138d1",
+      "name": "Generate Appointment ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2144,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "=https://docs.google.com/spreadsheets/d/1IuZyIdh2WextT5Fm2_Dd83nx9RkkIJxQZbq3uWtMwuA/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1IuZyIdh2WextT5Fm2_Dd83nx9RkkIJxQZbq3uWtMwuA/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "appointment_id",
+              "displayName": "appointment_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "patient_name",
+              "displayName": "patient_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "patient_email",
+              "displayName": "patient_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "specialization_needed",
+              "displayName": "specialization_needed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "symptom_analysis",
+              "displayName": "symptom_analysis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "matched_doctor_id",
+              "displayName": "matched_doctor_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "matched_doctor_name",
+              "displayName": "matched_doctor_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "appointment_date",
+              "displayName": "appointment_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "appointment_time",
+              "displayName": "appointment_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "is_emergency",
+              "displayName": "is_emergency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reasoning",
+              "displayName": "reasoning",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output",
+              "displayName": "output",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "appointmentId",
+              "displayName": "appointmentId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "headers",
+              "displayName": "headers",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "params",
+              "displayName": "params",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "webhookUrl",
+              "displayName": "webhookUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "executionMode",
+              "displayName": "executionMode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "doctors",
+              "displayName": "doctors",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "af63b19e-5a77-4bb0-aca7-5f157e98ae2c",
+      "name": "Store Appointment Record",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2560,
+        272
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "s3DzowAj2qL9OCBD",
+          "name": "Google Sheets account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\n\nconst patientMessage = \n`Dear Patient,\n\nYour appointment has been confirmed.\n\nDoctor: ${item.output.matched_doctor_name}\nSpecialization: ${item.output.specialization_needed}\nAppointment Date: ${item.output.appointment_date ?? 'To be decided'}\nAppointment Time: ${item.output.appointment_time ?? 'To be decided'}\nEmergency Case: ${item.output.is_emergency}\n\nDoctor Note:\n${item.output.reasoning}\n\nPlease arrive 15 minutes early.\n\nThank you,\nHospital Team`;\n\nreturn [\n  {\n    json: {\n      patient_email: item.patient_email,\n      message: patientMessage\n    }\n  }\n];\n\n\n"
+      },
+      "id": "23a3a742-7d19-4fbf-9df2-99fa0da2b86c",
+      "name": "Translate Patient Notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2800,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.patient_email }}\n",
+        "subject": "Appointment Confirmation - {{$json.Appointment ID}}\n",
+        "emailType": "text",
+        "message": "={{ $json.message }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3232,
+        96
+      ],
+      "id": "03405440-76da-47f7-88b2-19890be65f0b",
+      "name": "Send a message",
+      "webhookId": "e8220600-2170-404b-833f-6cda32f9bb84",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GFxGjECJItQnClVA",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.doctors[0].doctor_email }}",
+        "subject": "=New Appointment Assigned – {{ $json.appointmentId }}\n",
+        "message": "=<p>De{{ $json.output.matched_doctor_name }}ar ,</p>\n\n<p>A new appointment has been assigned to you.</p>\n\n<p>\n<b>Patient Name:</b> {{$json.body.Name}} <br>\n<b>Patient ID:</b> {{$json.body['Patient ID']}} <br>\n<b>Symptoms:</b> {{$json.body.Symptoms}} <br>\n<b>Emergency Case:</b> {{$json.is_emergency}} <br>\n<b>Appointment ID:</b> {{$json.appointmentId}}\n</p>\n\n<p>\n<b>Preferred Date:</b> {{$json.body['Preferred Date']}} <br>\n<b>Preferred Time:</b> {{$json.body['Preferred Time']}}\n</p>\n\n<p>Regards,<br>Hospital Team</p>\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3312,
+        400
+      ],
+      "id": "4191477e-b665-4eac-8ea9-9b291d7bebfc",
+      "name": "Send a message1",
+      "webhookId": "6aacc159-eb34-4a56-a2a8-bbaa117339dc",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "POsEKDnhs2w7YXaX",
+          "name": "Gmail account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "chooseBranch"
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1920,
+        272
+      ],
+      "id": "211d9bf6-d0f4-41c7-bfeb-9476f5eb53e4",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        688,
+        80
+      ],
+      "id": "aca96fd0-372d-458e-9100-dfe2a13cec95",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "amount": 40
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        288
+      ],
+      "id": "33a23573-951d-4a79-ac4d-f3a2a390faef",
+      "name": "Wait",
+      "webhookId": "a9c092b6-ed9a-40d1-aee3-637801cf23cb"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "doctors",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        464,
+        288
+      ],
+      "id": "b8257a46-46c5-4e14-9211-58b3c24ff46c",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"specialization_needed\": \"General Physician\",\n  \"symptom_analysis\": \"Patient has fever and headache for two days.\",\n  \"matched_doctor_id\": \"D003\",\n  \"matched_doctor_name\": \"Dr. SRUSHTI\",\n  \"appointment_date\": null,\n  \"appointment_time\": null,\n  \"is_emergency\": \"Yes\",\n  \"reasoning\": \"Emergency case with fever and headache. Doctor supports emergency and Marathi language.\"\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1264,
+        624
+      ],
+      "id": "d57ad49f-cd9f-4fc4-a476-be0671f269de",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1424,
+        272
+      ],
+      "id": "422a3aa4-43d5-4a98-81a1-d9d2b9b453a3",
+      "name": "Merge2"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3024,
+        272
+      ],
+      "id": "2c13df5c-7f1b-4d71-b3c3-a8e392bfcb63",
+      "name": "Merge3"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\n\nreturn [\n  {\n    json: {\n      ...item,\n      matched_doctor_email: item.email,\n      matched_doctor_contact: item.contact\n    }\n  }\n];\n\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2816,
+        368
+      ],
+      "id": "97b5fd40-bd4d-4b30-823b-489f902e6007",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\n\nconst patientEmail =\n  item.body?.Email ||\n  item.Email ||\n  item.patient_email ||\n  null;\n\n// DO NOT touch doctor_email\nreturn [\n  {\n    json: {\n      ...item,\n      patient_email: patientEmail\n    }\n  }\n];\n\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2352,
+        272
+      ],
+      "id": "976e2828-3b63-40bd-8745-ed09110d547a",
+      "name": "generate appointment slot"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        624
+      ],
+      "id": "08442426-1576-4411-9557-8becc530d98a",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BxJDijKlw9CkX3LE",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "4c28e807-66d4-4afe-bbc5-3a24e749b78c",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -192,
+        224
+      ],
+      "id": "ac612ce4-047e-4d9d-ade4-1229b136a841",
+      "name": "Webhook",
+      "webhookId": "4c28e807-66d4-4afe-bbc5-3a24e749b78c"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Load Doctor Database": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Symptom Analyzer & Doctor Matcher": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        []
+      ]
+    },
+    "Check Emergency Status": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Generate Appointment ID": {
+      "main": [
+        [
+          {
+            "node": "generate appointment slot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Appointment Record": {
+      "main": [
+        [
+          {
+            "node": "Translate Patient Notification",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Translate Patient Notification": {
+      "main": [
+        [
+          {
+            "node": "Merge3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Generate Appointment ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message1": {
+      "main": [
+        []
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "AI Symptom Analyzer & Doctor Matcher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Symptom Analyzer & Doctor Matcher",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge2": {
+      "main": [
+        [
+          {
+            "node": "Check Emergency Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge3": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Merge3",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "generate appointment slot": {
+      "main": [
+        [
+          {
+            "node": "Store Appointment Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Symptom Analyzer & Doctor Matcher",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Load Doctor Database",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5e629426-931b-47cb-9def-17b261c4f423",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "db3925f7c89a079571bd9aff49be3e967d4ecf8a0afb536eca2c7f3076a85c9f"
+  },
+  "id": "TeoNbLa1gkWmGo7z",
+  "tags": []
+}
